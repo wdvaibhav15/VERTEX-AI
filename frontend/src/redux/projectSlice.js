@@ -6,6 +6,7 @@ const projectSlice = createSlice({
 
   initialState: {
     projects: [],
+    currentProject:null,
   },
 
   reducers: {
@@ -13,6 +14,10 @@ const projectSlice = createSlice({
       state.projects = Array.isArray(action.payload)
         ? action.payload
         : [];
+    },
+
+    setCurrentproject: (state, action) =>{
+      state.currentProject = action.payload
     },
 
     addNewProjects: (state, action) => {
@@ -37,6 +42,7 @@ const projectSlice = createSlice({
 
 export const {
   setProjects,
+  setCurrentproject,
   addNewProjects,
   startProject,
   setDeleteProject,

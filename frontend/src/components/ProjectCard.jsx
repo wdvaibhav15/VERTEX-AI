@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Star, Trash2 } from "lucide-react";
 import { deleteProject, toggleStar } from "../apiCalls/project.Api.js";
 import { useDispatch } from "react-redux";
-import { setDeleteProject, startProject } from "../redux/projectSlice.js";
+import { setCurrentproject, setDeleteProject, startProject } from "../redux/projectSlice.js";
 import { useNavigate } from "react-router-dom";
 
 
@@ -33,7 +33,7 @@ function ProjectCard({ project }) {
   }
   return (
     <motion.div
-      onClick={()=>navigate(`/project/${project._id}`)}
+      
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 0.97 }}
@@ -77,6 +77,12 @@ function ProjectCard({ project }) {
               >Yes!</button>
             </motion.button>
           ) : (
+            <div className="flex justify-between w-full">
+              <p 
+              onClick={()=>{
+                dispatch(setCurrentproject(project))
+                navigate(`/project/${project._id}`)}}
+              className="text-black dark:text-amber-400 font-medium cursor-pointer">View</p>
             <motion.button
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -85,8 +91,10 @@ function ProjectCard({ project }) {
               onClick={(e)=>setConfirmDelete(true)}
               className="flex items-center ga-1 rounded-md px-1.5 py-1 text-[11px] text-zinc-300 opacity-0 transition-opacity hover: text-red-500 group-hover:opacity-100 dark:text-zinc-600 dark:hover:text-red-400"
             >
+              
               <Trash2 size={15} />
             </motion.button>
+            </div>
           )}
       </div>
     </motion.div>
