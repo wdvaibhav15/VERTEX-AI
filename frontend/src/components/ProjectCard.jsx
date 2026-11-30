@@ -80,7 +80,7 @@ function ProjectCard({ project }) {
             <div className="flex justify-between w-full">
               <p 
               onClick={()=>{
-                dispatch(setCurrentproject(project))
+                
                 navigate(`/project/${project._id}`)}}
               className="text-black dark:text-amber-400 font-medium cursor-pointer">View</p>
             <motion.button

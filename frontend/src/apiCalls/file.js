@@ -1,11 +1,11 @@
 import { api } from "../utils/axios";
 
-// Create Project API
-export const createRootFolder = async ({name, description}) => {
+// Create rootFolder API
+export const createRootFolder = async ({projectId, projectName}) => {
   try {
-    const { data } = await api.post("/api/project",{
-      name,
-      description
+    const { data } = await api.post("/api/file/create-root-folder",{
+      projectId, 
+      projectName
     });
 
     return data;
@@ -19,10 +19,14 @@ export const createRootFolder = async ({name, description}) => {
   }
 };
 
-// get Projects API
-export const getProjects = async () => {
+// create a new project API
+export const createFolder = async ({projectId, parentId, name}) => {
   try {
-    const { data } = await api.get("/api/project");
+    const { data } = await api.post("/api/file/create-folder",{
+      projectId, 
+      parentId, 
+      name
+    });
 
     return data;
   } catch (error) {
@@ -35,10 +39,16 @@ export const getProjects = async () => {
   }
 };
 
-// get project by id
-export const getProjectById = async (id) => {
+// create file API
+export const createFile = async ({ projectId, parentId, name, content="", language="plaintext" }) => {
   try {
-    const { data } = await api.get(`/api/project/${id}`);
+    const { data } = await api.post("/api/file/create-file",{
+      projectId, 
+      parentId, 
+      name, 
+      content, 
+      language 
+    });
 
     return data;
   } catch (error) {
@@ -51,26 +61,13 @@ export const getProjectById = async (id) => {
   }
 };
 
-// get starred project 
-export const getStarredProjects = async () => {
+// update file API
+export const updateFile = async ({ name, content, id }) => {
   try {
-    const { data } = await api.get("/api/project/starred");
-
-    return data;
-  } catch (error) {
-    console.error(
-      "Login API Error:",
-      error.response?.data || error.message
-    );
-
-    throw error;
-  }
-};
-
-// marke starred or remove star
-export const toggleStar = async (id) => {
-  try {
-    const { data } = await api.patch(`/api/project/${id}`);
+    const { data } = await api.post(`/api/file//upload/${id}`,{
+      name, 
+      content 
+    });
 
     return data;
   } catch (error) {
@@ -84,9 +81,41 @@ export const toggleStar = async (id) => {
 };
 
 // delete project by id
-export const deleteProject = async (id) => {
+export const deleteFile = async (id) => {
   try {
-    const { data } = await api.delete(`/api/project/${id}`);
+    const { data } = await api.delete(`/api/file/${id}`);
+
+    return data;
+  } catch (error) {
+    console.error(
+      "Login API Error:",
+      error.response?.data || error.message
+    );
+
+    throw error;
+  }
+};
+
+// get file by id
+export const getFile = async (id) => {
+  try {
+    const { data } = await api.get(`/api/file/${id}`);
+
+    return data;
+  } catch (error) {
+    console.error(
+      "Login API Error:",
+      error.response?.data || error.message
+    );
+
+    throw error;
+  }
+};
+
+// get complete tree by id
+export const getTree = async (projectId) => {
+  try {
+    const { data } = await api.get(`/api/file/tree/${projectId}`);
 
     return data;
   } catch (error) {

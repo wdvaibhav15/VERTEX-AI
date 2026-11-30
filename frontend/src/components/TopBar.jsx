@@ -23,7 +23,7 @@ const TopBar = ({showPreview, setShowPreview}) => {
           </div>
           {/* Project Name */}
           <div className="max-w-[220px] truncate text-sm font-medium text-zinc-300">
-            {currentProject?.name || "Project"}
+            {currentProject?.project.name || "Project"}
           </div>
         </div>
       </div>
