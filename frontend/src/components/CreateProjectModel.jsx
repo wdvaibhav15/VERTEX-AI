@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { createProject } from "../apiCalls/project.Api";
 import { useDispatch, useSelector } from "react-redux";
 import { addNewProjects, setProjects } from "../redux/projectSlice";
+import { createRootFolder } from "../apiCalls/file";
 
 function CreateProjectModal({ openModal, onClose }) {
   const [name, setName] = useState("");
@@ -12,28 +13,32 @@ function CreateProjectModal({ openModal, onClose }) {
   const dispatch = useDispatch();
 
   const handleCreateProject = async () => {
-    if (!name.trim()) return;
+  if (!name.trim()) return;
 
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
 
-      const data = await createProject({
-        name,
-        description,
-      });
+    const data = await createProject({
+      name,
+      description,
+    });
 
-      dispatch(addNewProjects(data.project));
+    await createRootFolder({
+      projectId: data.project._id,
+      projectName: data.project.name,
+    });
 
-      setName("");
-      setDescription("");
+    dispatch(addNewProjects(data.project));
 
-      onClose();
-    } catch (error) {
-      console.error("Create Project Error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setName("");
+    setDescription("");
+    onClose();
+  } catch (error) {
+    console.error("Create Project Error:", error);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

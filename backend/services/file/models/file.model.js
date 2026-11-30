@@ -17,7 +17,7 @@ const fileSchema = new mongoose.Schema({
         required:true
     },
     name:{ type:String, required: true, trim: true},
-    type:{ type:String, enum:["file","folder"], required: true},
+    type:{ type:String, enum:["file","Folder"], required: true},
     extension:{ type:String, default: ""},
     language:{ type:String, default: "plaintext"},
     content:{ type:String, default: ""},
