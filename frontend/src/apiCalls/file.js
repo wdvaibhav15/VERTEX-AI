@@ -19,7 +19,7 @@ export const createRootFolder = async ({projectId, projectName}) => {
   }
 };
 
-// create a new project API
+// create a new folder API
 export const createFolder = async ({projectId, parentId, name}) => {
   try {
     const { data } = await api.post("/api/file/create-folder",{
@@ -64,15 +64,15 @@ export const createFile = async ({ projectId, parentId, name, content="", langua
 // update file API
 export const updateFile = async ({ name, content, id }) => {
   try {
-    const { data } = await api.post(`/api/file//upload/${id}`,{
-      name, 
-      content 
+    const { data } = await api.post(`/api/file/upload/${id}`, {
+      name,
+      content,
     });
 
     return data;
   } catch (error) {
     console.error(
-      "Login API Error:",
+      "Update File API Error:",
       error.response?.data || error.message
     );
 
@@ -80,7 +80,7 @@ export const updateFile = async ({ name, content, id }) => {
   }
 };
 
-// delete project by id
+// delete file by id
 export const deleteFile = async (id) => {
   try {
     const { data } = await api.delete(`/api/file/${id}`);

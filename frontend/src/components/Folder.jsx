@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -9,7 +8,12 @@ import {
   Trash,
 } from "lucide-react";
 import { getFileIcon, getFolderIcon } from "../utils/customizeIcon.jsx";
-import { createFile, createFolder } from "../apiCalls/file";
+import {
+  createFile,
+  createFolder,
+  deleteFile,
+  updateFile,
+} from "../apiCalls/file";
 import { createPortal } from "react-dom";
 
 function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
@@ -18,19 +22,66 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
   const [fileName, setFileName] = useState("");
   const [creatingFolderIn, setCreatingFolderIn] = useState(null);
   const [creatingFileIn, setCreatingFileIn] = useState(null);
+  const [renamingId, setRenamingId] = useState(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
   const [menu, setMenu] = useState(null);
-
+  const isRoot = !node?.parentId || Boolean(node?.isRoot);
   const isFile = node?.type?.toLowerCase() === "file";
+  const isRenaming = renamingId === node?._id;
 
+  // start inline rename
   const handleRename = (targetNode) => {
+    if (!targetNode?._id) return;
+    setCreatingFolderIn(null);
+    setCreatingFileIn(null);
+    setRenamingId(targetNode._id);
+    setRenameValue(targetNode.name || "");
     if (typeof onRename === "function") {
       onRename(targetNode);
     }
   };
 
-  const handleDelete = (targetNode) => {
-    if (typeof onDelete === "function") {
-      onDelete(targetNode);
+  // submit inline rename for file or folder
+  const handleConfirmRename = async () => {
+    const trimmed = renameValue.trim();
+    if (!trimmed || !node?._id) {
+      setRenamingId(null);
+      setRenameValue("");
+      return;
+    }
+
+    if (trimmed === node.name) {
+      setRenamingId(null);
+      setRenameValue("");
+      return;
+    }
+
+    try {
+      await updateFile({ id: node._id, name: trimmed });
+      setRenamingId(null);
+      setRenameValue("");
+      await reloadTree();
+    } catch (error) {
+      console.error("Rename error:", error);
+    }
+  };
+
+  // delete file or folder
+  const handleDelete = async (targetNode) => {
+    if (!targetNode?._id || isDeleting) return;
+
+    try {
+      setIsDeleting(true);
+      await deleteFile(targetNode._id);
+      if (typeof onDelete === "function") {
+        onDelete(targetNode);
+      }
+      await reloadTree();
+    } catch (error) {
+      console.error("Delete error:", error);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -76,12 +127,14 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
 
   // new file or folder
   const handleNewfolder = (folder) => {
+    setRenamingId(null);
     setCreatingFolderIn(folder._id);
     setCreatingFileIn(null);
     setOpen(true);
   };
 
   const handleNewFile = (folder) => {
+    setRenamingId(null);
     setCreatingFileIn(folder._id);
     setCreatingFolderIn(null);
     setOpen(true);
@@ -148,22 +201,58 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
             <Pencil size={14} />
             <span>Rename</span>
           </button>
-
+        {!isRoot && (
           <button
             type="button"
-            className="mx-1 flex w-[calc(100%-8px)] items-center gap-2 rounded-md px-3 py-2 text-left text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+            disabled={isDeleting}
+            className="mx-1 flex w-[calc(100%-8px)] items-center gap-2 rounded-md px-3 py-2 text-left text-[13px] text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
             onClick={() => {
               setMenu(null);
               handleDelete(node);
             }}
           >
             <Trash size={14} />
-            <span>Delete</span>
-          </button>
+            <span>{isDeleting ? "Deleting..." : "Delete"}</span>
+          </button>)}
         </motion.div>
       </>,
       document.body
     );
+
+  const renderRenameInput = () => (
+    <motion.input
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      autoFocus
+      value={renameValue}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={(e) => {
+        const dotIndex = e.target.value.lastIndexOf(".");
+        if (dotIndex > 0) {
+          e.target.setSelectionRange(0, dotIndex);
+        } else {
+          e.target.select();
+        }
+      }}
+      className="min-w-0 flex-1 rounded border border-sky-400/60 bg-[#1e1e24] px-2 py-0.5 text-[13px] text-white outline-none focus:ring-2 focus:ring-sky-400/20"
+      onChange={(e) => setRenameValue(e.target.value)}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleConfirmRename();
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setRenamingId(null);
+          setRenameValue("");
+        }
+      }}
+      onBlur={() => {
+        handleConfirmRename();
+      }}
+    />
+  );
 
   const renderCreationInputs = () => (
     <>
@@ -240,10 +329,14 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
           className="group flex items-center justify-between rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.05]"
         >
           <div className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 pl-4">
-            {getFileIcon(node?.name, 15)}
-            <span className="truncate text-[13px] text-zinc-300 transition-colors group-hover:text-white">
-              {node?.name}
-            </span>
+            {getFileIcon(isRenaming ? renameValue : node?.name, 16)}
+            {isRenaming ? (
+              renderRenameInput()
+            ) : (
+              <span className="truncate text-[13px] text-zinc-300 transition-colors group-hover:text-white">
+                {node?.name}
+              </span>
+            )}
           </div>
         </motion.div>
 
@@ -265,7 +358,11 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
       >
         <div
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5"
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={() => {
+            if (!isRenaming) {
+              setOpen((prev) => !prev);
+            }
+          }}
         >
           <motion.div
             animate={{ rotate: open ? 90 : 0 }}
@@ -274,10 +371,14 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
           >
             <ChevronRight size={14} className="text-zinc-500" />
           </motion.div>
-          {getFolderIcon(node?.name, open, 16)}
-          <span className="truncate text-[13px] text-zinc-300 transition-colors group-hover:text-white">
-            {node?.name}
-          </span>
+          {getFolderIcon(isRenaming ? renameValue : node?.name, open, 16)}
+          {isRenaming ? (
+            renderRenameInput()
+          ) : (
+            <span className="truncate text-[13px] text-zinc-300 transition-colors group-hover:text-white">
+              {node?.name}
+            </span>
+          )}
         </div>
 
         <div className="hidden items-center gap-0.5 group-hover:flex">
