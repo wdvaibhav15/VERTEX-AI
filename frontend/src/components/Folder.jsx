@@ -16,7 +16,7 @@ import {
 } from "../apiCalls/file";
 import { createPortal } from "react-dom";
 
-function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
+function Folder({ projectId, tree, reloadTree, node, onRename, onDelete, openFile }) {
   const [open, setOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [fileName, setFileName] = useState("");
@@ -318,12 +318,14 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
 
   if (isFile) {
     return (
-      <div className="relative">
+      <div className="relative"
+      >
         <motion.div
           onContextMenu={(e) => {
             e.preventDefault();
             setMenu({ x: e.clientX, y: e.clientY });
           }}
+          onClick={() => openFile(node)}
           whileHover={{ x: 2 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
           className="group flex items-center justify-between rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.05]"
@@ -432,6 +434,7 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete }) {
                 reloadTree={reloadTree}
                 node={child}
                 tree={tree}
+                openFile={openFile}
                 onRename={onRename}
                 onDelete={onDelete}
               />

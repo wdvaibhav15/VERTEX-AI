@@ -10,6 +10,8 @@ import { setCurrentproject } from "../redux/projectSlice.js";
 import { getTree } from "../apiCalls/file";
 import { Code2, Eye, Maximize2, Minimize2 } from "lucide-react";
 import { motion } from "motion/react";
+import Preview from "../components/Preview.jsx";
+import Editor from "../components/Editor.jsx";
 function ProjectPage() {
   const { id } = useParams();
   const [showExplorer, setShowExplorer] = useState(false);
@@ -17,6 +19,8 @@ function ProjectPage() {
   const [showPreview, setShowPreview] = useState(false);
   const [isPreviewfullScreen, setIsPreviewfullScreen] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
+  const [ openTabs, setOpenTabs ] = useState([]);
+  const [activeTab, setActiveTab] = useState(null);
   const [tree, setTree] = useState([]);
   const [mobilePanel, setMobilePanel] = useState("explorer");
   const dispatch = useDispatch();
@@ -45,6 +49,15 @@ function ProjectPage() {
     loadTree();
   }, [id]);
 
+  // open file function
+  const openFile = (file) => {
+    const exist = openTabs.find(tab => tab._id === file._id);
+    if (!exist)setOpenTabs( prev => [...prev, file]);
+      
+      setActiveTab(file.id);
+      setShowPreview(false);
+  }
+
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-[#0a0a0c]">
       <div className="pointer-events-none absolute -top-40 left-1/3 h-96 w-96 rounded-full bg-sky-500/10 blur-[140px]" />
@@ -67,7 +80,7 @@ function ProjectPage() {
         >
           <AnimatePresence initial={false}>
             {showExplorer && (
-              <Explorer projectId={id} tree={tree} reloadTree={loadTree} />
+              <Explorer projectId={id} tree={tree} reloadTree={loadTree} openFile={openFile} />
             )}
           </AnimatePresence>
         </div>
@@ -145,6 +158,19 @@ function ProjectPage() {
                 </span>
               </button>
             </div>
+          </div>
+
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            {showPreview ? 
+            <Preview tree={tree} /> 
+            : 
+            <Editor 
+            activeTab={activeTab}
+            openTabs={openTabs}
+            setOpenTabs={setOpenTabs}
+            setActiveTab={setActiveTab}
+            />
+            }
           </div>
         </div>
       </div>
