@@ -261,7 +261,7 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
       </div>
              
 
-      {/* CODE EDITOR */}
+      
     </div>
   );
 };
