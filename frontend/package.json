@@ -15,6 +15,7 @@
     }
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "@reduxjs/toolkit": "^2.14.0",
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.0",

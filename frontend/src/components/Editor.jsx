@@ -3,6 +3,7 @@ import { getFileIcon } from "../utils/customizeIcon";
 import { AnimatePresence, motion } from "motion/react";
 import { X, Save, Loader2, Check, SaveAll } from "lucide-react";
 import { updateFile } from "../apiCalls/file";
+import MonacoEditor from '@monaco-editor/react';
 
 const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
   const [saving, setSaving] = useState(false);
@@ -259,6 +260,29 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
           </motion.button>
         </div>
       </div>
+      <div className="min-h-0 flex-1">
+  {activeTab ? (
+    <MonacoEditor
+      height="100%"
+      theme="vs-dark"
+      language={activeTab?.language || "plaintext"}
+      value={code}
+      onChange={(value) => setCode(value || "")}
+      options={{
+        fontSize: 14,
+        automaticLayout: true,
+        minimap: { enabled: false },
+        wordWrap: "on",
+        scrollBeyondLastLine: false,
+        padding: { top: 12 },
+      }}
+    />
+  ) : (
+    <div className="flex h-full items-center justify-center text-sm text-zinc-600">
+      Open a file to start editing
+    </div>
+  )}
+</div>
              
 
       
