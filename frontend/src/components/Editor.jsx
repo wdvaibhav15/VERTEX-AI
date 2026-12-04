@@ -1,32 +1,51 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { getFileIcon } from "../utils/customizeIcon";
 import { AnimatePresence, motion } from "motion/react";
-import { X, Save, Loader2, Check, SaveAll } from "lucide-react";
+import { X, Loader2, Check, SaveAll } from "lucide-react";
 import { updateFile } from "../apiCalls/file";
-import MonacoEditor from '@monaco-editor/react';
+import MonacoEditor from "@monaco-editor/react";
 
-const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
+const getMonacoLanguage = (tab) => {
+  if (tab?.language) return tab.language;
+  const ext = tab?.name?.split(".").pop()?.toLowerCase();
+  const map = {
+    js: "javascript",
+    jsx: "javascript",
+    ts: "typescript",
+    tsx: "typescript",
+    html: "html",
+    css: "css",
+    scss: "scss",
+    json: "json",
+    md: "markdown",
+    py: "python",
+    sh: "shell",
+    yaml: "yaml",
+    yml: "yaml",
+    sql: "sql",
+  };
+  return map[ext] || "plaintext";
+};
+
+const Editor = ({
+  activeTab,
+  openTabs,
+  setOpenTabs,
+  setActiveTab,
+  onSaved,
+}) => {
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [code, setCode] = useState(activeTab?.content || "");
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
-  const [scrollTop, setScrollTop] = useState(0);
 
-  const textareaRef = useRef(null);
-  const gutterRef = useRef(null);
+  const saveRef = useRef(null);
 
-  // Sync editor state when switching tabs or receiving updated content
   useEffect(() => {
     setCode(activeTab?.content || "");
     setCursor({ line: 1, col: 1 });
-    setScrollTop(0);
-    if (textareaRef.current) {
-      textareaRef.current.scrollTop = 0;
-      textareaRef.current.scrollLeft = 0;
-    }
   }, [activeTab?._id, activeTab?.content]);
 
-  // Close tab and pick an adjacent tab if the active tab was closed
   const handleCloseTab = (tabId) => {
     const closingIndex = openTabs.findIndex((tab) => tab._id === tabId);
     const updatedTabs = openTabs.filter((tab) => tab._id !== tabId);
@@ -39,7 +58,6 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
     }
   };
 
-  // Persist current file content
   const save = async () => {
     if (!activeTab || saving) return;
 
@@ -53,19 +71,20 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
         id: activeTab._id,
       });
 
-      setActiveTab({
-        ...activeTab,
-        content: code,
-      });
+      const updatedFile = { ...activeTab, content: code };
+      setActiveTab(updatedFile);
 
       setOpenTabs((prevTabs) =>
         prevTabs.map((tab) =>
-          tab._id === activeTab._id ? { ...tab, content: code } : tab,
-        ),
+          tab._id === activeTab._id ? { ...tab, content: code } : tab
+        )
       );
 
-      setJustSaved(true);
+      if (onSaved) {
+        await onSaved();
+      }
 
+      setJustSaved(true);
       setTimeout(() => {
         setJustSaved(false);
       }, 1500);
@@ -76,56 +95,20 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
     }
   };
 
-  // Track cursor line and column
-  const updateCursorPosition = (el) => {
-    if (!el) return;
-    const pos = el.selectionStart ?? 0;
-    const textBefore = el.value.slice(0, pos);
-    const linesBefore = textBefore.split("\n");
-    const line = linesBefore.length;
-    const col = linesBefore[linesBefore.length - 1].length + 1;
-    setCursor({ line, col });
-  };
+  saveRef.current = save;
 
-  // Support Tab indentation and Ctrl/Cmd+S save
-  const handleKeyDown = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      save();
-      return;
-    }
+  const handleEditorMount = (editor, monaco) => {
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+      saveRef.current?.();
+    });
 
-    if (e.key === "Tab") {
-      e.preventDefault();
-      const el = textareaRef.current;
-      if (!el) return;
-
-      const start = el.selectionStart;
-      const end = el.selectionEnd;
-      const indent = "  ";
-
-      const nextValue = code.slice(0, start) + indent + code.slice(end);
-      setCode(nextValue);
-
-      requestAnimationFrame(() => {
-        el.selectionStart = el.selectionEnd = start + indent.length;
-        updateCursorPosition(el);
+    editor.onDidChangeCursorPosition((e) => {
+      setCursor({
+        line: e.position.lineNumber,
+        col: e.position.column,
       });
-    }
+    });
   };
-
-  // Sync vertical scroll between textarea and line gutter
-  const handleScroll = (e) => {
-    const el = e.currentTarget;
-    setScrollTop(el.scrollTop);
-    if (gutterRef.current) {
-      gutterRef.current.scrollTop = el.scrollTop;
-    }
-  };
-
-  const lines = useMemo(() => code.split("\n"), [code]);
-  const lineHeight = 24;
-  const paddingTop = 16;
 
   const ActiveIcon = getFileIcon(activeTab?.name, 14);
   const isDirty = Boolean(activeTab && code !== (activeTab.content || ""));
@@ -139,7 +122,7 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
             <AnimatePresence initial={false}>
               {openTabs.map((tab, index) => {
                 const active = Boolean(
-                  activeTab?._id && activeTab._id === tab?._id,
+                  activeTab?._id && activeTab._id === tab?._id
                 );
                 const fileIcon = getFileIcon(tab?.name, 14);
 
@@ -222,70 +205,71 @@ const Editor = ({ activeTab, openTabs, setOpenTabs, setActiveTab }) => {
             disabled={saving || !activeTab}
             className="flex cursor-pointer items-center gap-2 rounded-md bg-gradient-to-b from-sky-500 to-sky-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:from-sky-400 hover:to-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            
-            {saving ? (
-              <motion.span
-                key="saving"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-2"
-              >
-                <Loader2 size={13} className="animate-spin" />
-                Saving...
-              </motion.span>
-            ) : justSaved ? (
-              <motion.div
-                key="Saved"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-2"
-              >
-                <Check size={13} />
-                <span className="text-xs">Saved!</span>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="Saved"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-2"
-              >
-                <SaveAll size={13} />
-                <span className="text-xs">Save</span>
-              </motion.div>
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {saving ? (
+                <motion.span
+                  key="saving"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <Loader2 size={13} className="animate-spin" />
+                  Saving...
+                </motion.span>
+              ) : justSaved ? (
+                <motion.span
+                  key="saved"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <Check size={13} />
+                  <span className="text-xs">Saved!</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="save"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <SaveAll size={13} />
+                  <span className="text-xs">Save</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </motion.button>
         </div>
       </div>
-      <div className="min-h-0 flex-1">
-  {activeTab ? (
-    <MonacoEditor
-      height="100%"
-      theme="vs-dark"
-      language={activeTab?.language || "plaintext"}
-      value={code}
-      onChange={(value) => setCode(value || "")}
-      options={{
-        fontSize: 14,
-        automaticLayout: true,
-        minimap: { enabled: false },
-        wordWrap: "on",
-        scrollBeyondLastLine: false,
-        padding: { top: 12 },
-      }}
-    />
-  ) : (
-    <div className="flex h-full items-center justify-center text-sm text-zinc-600">
-      Open a file to start editing
-    </div>
-  )}
-</div>
-             
 
-      
+      {/* MONACO EDITOR */}
+      <div className="min-h-0 flex-1">
+        {activeTab ? (
+          <MonacoEditor
+            height="100%"
+            theme="vs-dark"
+            language={getMonacoLanguage(activeTab)}
+            value={code}
+            onMount={handleEditorMount}
+            onChange={(value) => setCode(value || "")}
+            options={{
+              fontSize: 14,
+              automaticLayout: true,
+              minimap: { enabled: false },
+              wordWrap: "on",
+              scrollBeyondLastLine: false,
+              padding: { top: 12 },
+            }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-zinc-600">
+            Open a file to start editing
+          </div>
+        )}
+      </div>
     </div>
   );
 };

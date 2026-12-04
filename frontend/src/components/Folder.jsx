@@ -111,10 +111,12 @@ function Folder({ projectId, tree, reloadTree, node, onRename, onDelete, openFil
     if (!trimmedName || !projectId) return;
 
     try {
+      const lang = fileName.split(".").pop() || "plaintext";
       await createFile({
         projectId,
         name: trimmedName,
         parentId: node?._id ?? null,
+        language: lang,
       });
       setFileName("");
       setCreatingFileIn(null);

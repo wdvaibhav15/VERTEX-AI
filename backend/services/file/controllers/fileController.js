@@ -129,22 +129,28 @@ export const updateFile = async (req, res) => {
       return res.status(404).json({ message: "File not found" });
     }
 
-    if (name) {
+    let updated = false;
+
+    if (typeof name === "string" && name.trim() && name !== file.name) {
       const parts = name.split(".");
       const extension = parts.length > 1 ? parts.pop().toLowerCase() : "";
       file.name = name;
       file.extension = extension;
-      await file.save();
-      return res.status(200).json({ message: "File name updated successfully", file });
+      updated = true;
     }
+
     if (content !== undefined) {
       file.content = content;
       file.size = Buffer.byteLength(content, "utf8");
-      await file.save();
-      return res.status(200).json({ message: "File content updated successfully", file });
+      updated = true;
     }
 
-    return res.status(400).json({ message: "Nothing to update" });
+    if (!updated) {
+      return res.status(200).json({ message: "No changes to update", file });
+    }
+
+    await file.save();
+    return res.status(200).json({ message: "File updated successfully", file });
   } catch (error) {
     return res.status(500).json({ message: `update file error ${error}` });
   }
