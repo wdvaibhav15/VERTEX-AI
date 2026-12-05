@@ -11,6 +11,7 @@ import { getTree } from "../apiCalls/file";
 import { Code2, Eye, Maximize2, Minimize2 } from "lucide-react";
 import Preview from "../components/Preview.jsx";
 import Editor from "../components/Editor.jsx";
+import BottomPanel from "../components/BottomPanel.jsx";
 
 function ProjectPage() {
   const { id } = useParams();
@@ -21,6 +22,8 @@ function ProjectPage() {
   const [showAIChat, setShowAIChat] = useState(false);
   const [openTabs, setOpenTabs] = useState([]);
   const [activeTab, setActiveTab] = useState(null);
+  const [showBottomPanel, setShowBottomPanel] = useState(false);
+
   const [tree, setTree] = useState([]);
   const [mobilePanel, setMobilePanel] = useState("explorer");
   const dispatch = useDispatch();
@@ -108,8 +111,8 @@ function ProjectPage() {
             setShowExplorer={setShowExplorer}
             showAIChat={showAIChat}
             setShowAIChat={setShowAIChat}
-            showTerminal={showTerminal}
-            setShowTerminal={setShowTerminal}
+            showTerminal={showBottomPanel}
+            setShowTerminal={setShowBottomPanel}
           />
         </div>
 
@@ -206,51 +209,63 @@ function ProjectPage() {
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 top-0 overflow-hidden">
-            {showPreview ? (
-              <Preview
-                tree={tree}
-                openTabs={openTabs}
-                isFullScreen={isPreviewfullScreen}
-              />
-            ) : (
-              <Editor
-                activeTab={activeTab}
-                openTabs={openTabs}
-                setOpenTabs={setOpenTabs}
-                setActiveTab={setActiveTab}
-                onSaved={async () => {
-                  await loadTree();
-                  setShowPreview(true);
-                }}
-              />
-            )}
-            <AnimatePresence>
-              {showPreview && isPreviewfullScreen && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="fixed inset-0 z-[100] bg-white"
-                >
-                  <Preview
-                    tree={tree}
-                    openTabs={openTabs}
-                    isFullScreen={isPreviewfullScreen}
-                  />
-                  <motion.button
-                    type="button"
-                    initial={{ opacity: 0, scale: 0.9 }}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="relative flex min-h-0 flex-1 top-0 overflow-hidden">
+              {showPreview ? (
+                <Preview
+                  tree={tree}
+                  openTabs={openTabs}
+                  isFullScreen={isPreviewfullScreen}
+                />
+              ) : (
+                <Editor
+                  activeTab={activeTab}
+                  openTabs={openTabs}
+                  setOpenTabs={setOpenTabs}
+                  setActiveTab={setActiveTab}
+                  onSaved={async () => {
+                    await loadTree();
+                    setShowPreview(true);
+                  }}
+                />
+              )}
+
+              <AnimatePresence>
+                {showPreview && isPreviewfullScreen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    onClick={() => setIsPreviewfullScreen(false)}
-                    
-                    className="absolute right-2 top-1 z-[110] flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white cursor-pointer sm:right-4 sm:top-1.5 sm:px-3 sm:text-xs"
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="fixed inset-0 z-[100] bg-white"
                   >
-                    <Minimize2 size={16} />
-                  </motion.button>
-                </motion.div>
+                    <Preview
+                      tree={tree}
+                      openTabs={openTabs}
+                      isFullScreen={isPreviewfullScreen}
+                    />
+                    <motion.button
+                      type="button"
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      onClick={() => setIsPreviewfullScreen(false)}
+                      className="absolute right-2 top-1 z-[110] flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white sm:right-4 sm:top-1.5 sm:px-3 sm:text-xs"
+                    >
+                      <Minimize2 size={16} />
+                    </motion.button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {showBottomPanel && (
+                <BottomPanel
+                  key="bottom-panel"
+                  projectId={id}
+                  onClose={() => setShowBottomPanel(false)}
+                />
               )}
             </AnimatePresence>
           </div>

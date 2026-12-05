@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { getFileIcon } from "../utils/customizeIcon";
 import { AnimatePresence, motion } from "motion/react";
-import { X, Loader2, Check, SaveAll } from "lucide-react";
+import { X, Loader2, Check, SaveAll, Circle } from "lucide-react";
 import { updateFile } from "../apiCalls/file";
 import MonacoEditor from "@monaco-editor/react";
 
@@ -49,14 +49,28 @@ const Editor = ({
   const handleCloseTab = (tabId) => {
     const closingIndex = openTabs.findIndex((tab) => tab._id === tabId);
     const updatedTabs = openTabs.filter((tab) => tab._id !== tabId);
-
+    
     setOpenTabs(updatedTabs);
+    
 
     if (activeTab?._id === tabId) {
       const nextTab = updatedTabs[Math.max(0, closingIndex - 1)] || null;
       setActiveTab(nextTab);
     }
   };
+  if(!activeTab) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden bg-[#0a0a0c] text-zinc-600">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02]">
+          <Circle  size={22} className="text-zinc-700" />
+        </div>
+        <div className="flex  flex-col items-center gap-1">
+          <span className="text-sm font-medium text-zinc-400">No file Open</span>
+          <span className="text-xs text-zinc-600">Select a file from Explorer to start editing</span>
+        </div>
+      </div>
+    );
+  }
 
   const save = async () => {
     if (!activeTab || saving) return;
