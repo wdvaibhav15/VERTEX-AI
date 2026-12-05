@@ -135,7 +135,7 @@ function ProjectPage() {
             mobilePanel === "editor" ? "flex" : "hidden"
           } relative w-full min-w-0 flex-1 flex-col overflow-hidden border-x border-white/[0.05] md:flex`}
         >
-          <div className="pointer-events-none fixed right-2 top-14 z-[60] flex items-center gap-1.5 sm:right-4 sm:gap-2">
+          <div className="pointer-events-none fixed right-2 top-12 z-[60] flex items-center gap-1.5 sm:right-4 sm:gap-2">
             {showPreview && (
               <motion.button
                 type="button"
@@ -206,7 +206,7 @@ function ProjectPage() {
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 flex-1 top-0 overflow-hidden">
             {showPreview ? (
               <Preview
                 tree={tree}
@@ -225,6 +225,34 @@ function ProjectPage() {
                 }}
               />
             )}
+            <AnimatePresence>
+              {showPreview && isPreviewfullScreen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="fixed inset-0 z-[100] bg-white"
+                >
+                  <Preview
+                    tree={tree}
+                    openTabs={openTabs}
+                    isFullScreen={isPreviewfullScreen}
+                  />
+                  <motion.button
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    onClick={() => setIsPreviewfullScreen(false)}
+                    
+                    className="absolute right-2 top-1 z-[110] flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white cursor-pointer sm:right-4 sm:top-1.5 sm:px-3 sm:text-xs"
+                  >
+                    <Minimize2 size={16} />
+                  </motion.button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
