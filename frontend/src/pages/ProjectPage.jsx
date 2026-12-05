@@ -8,15 +8,24 @@ import { getProjectById } from "../apiCalls/project.Api.js";
 import { useDispatch } from "react-redux";
 import { setCurrentproject } from "../redux/projectSlice.js";
 import { getTree } from "../apiCalls/file";
-import { Code2, Eye, Maximize2, Minimize2 } from "lucide-react";
+import {
+  Bot,
+  Code2,
+  Code2Icon,
+  Eye,
+  Files,
+  Maximize2,
+  Minimize2,
+  TerminalSquare,
+} from "lucide-react";
 import Preview from "../components/Preview.jsx";
 import Editor from "../components/Editor.jsx";
 import BottomPanel from "../components/BottomPanel.jsx";
+import AiChatBot from "../components/AiChatBot.jsx";
 
 function ProjectPage() {
   const { id } = useParams();
   const [showExplorer, setShowExplorer] = useState(false);
-  const [showTerminal, setShowTerminal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [isPreviewfullScreen, setIsPreviewfullScreen] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
@@ -104,8 +113,10 @@ function ProjectPage() {
       <div className="pointer-events-none absolute -top-40 left-1/3 h-96 w-96 rounded-full bg-sky-500/10 blur-[140px]" />
       <div className="pointer-events-none absolute -top-20 right-1/4 h-80 w-80 rounded-full bg-violet-500/10 blur-[140px]" />
       <TopBar showPreview={showPreview} setShowPreview={setShowPreview} />
-      <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block">
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Left ActivityBar */}
+        <div className="hidden md:flex">
           <ActivityBar
             showExplorer={showExplorer}
             setShowExplorer={setShowExplorer}
@@ -116,14 +127,16 @@ function ProjectPage() {
           />
         </div>
 
+        {/* Left Explorer */}
         <div
           className={`${
-            mobilePanel === "explorer" ? "flex" : "hidden"
-          } w-full md:flex md:w-auto`}
+            mobilePanel === "explorer" ? "flex h-full" : "hidden"
+          } shrink-0 md:flex md:h-full`}
         >
           <AnimatePresence initial={false}>
             {showExplorer && (
               <Explorer
+                key="explorer-panel"
                 projectId={id}
                 tree={tree}
                 reloadTree={loadTree}
@@ -133,10 +146,11 @@ function ProjectPage() {
           </AnimatePresence>
         </div>
 
+        {/* Center Column: Editor/Preview + Terminal (between Explorer and Right AI Chat) */}
         <div
           className={`${
-            mobilePanel === "editor" ? "flex" : "hidden"
-          } relative w-full min-w-0 flex-1 flex-col overflow-hidden border-x border-white/[0.05] md:flex`}
+            mobilePanel === "editor" ? "flex h-full" : "hidden"
+          } relative min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-white/[0.05] md:flex`}
         >
           <div className="pointer-events-none fixed right-2 top-12 z-[60] flex items-center gap-1.5 sm:right-4 sm:gap-2">
             {showPreview && (
@@ -209,67 +223,137 @@ function ProjectPage() {
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="relative flex min-h-0 flex-1 top-0 overflow-hidden">
-              {showPreview ? (
-                <Preview
-                  tree={tree}
-                  openTabs={openTabs}
-                  isFullScreen={isPreviewfullScreen}
-                />
-              ) : (
-                <Editor
-                  activeTab={activeTab}
-                  openTabs={openTabs}
-                  setOpenTabs={setOpenTabs}
-                  setActiveTab={setActiveTab}
-                  onSaved={async () => {
-                    await loadTree();
-                    setShowPreview(true);
-                  }}
-                />
-              )}
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            {showPreview ? (
+              <Preview
+                tree={tree}
+                openTabs={openTabs}
+                isFullScreen={isPreviewfullScreen}
+              />
+            ) : (
+              <Editor
+                activeTab={activeTab}
+                openTabs={openTabs}
+                setOpenTabs={setOpenTabs}
+                setActiveTab={setActiveTab}
+                onSaved={async () => {
+                  await loadTree();
+                  setShowPreview(true);
+                }}
+              />
+            )}
 
-              <AnimatePresence>
-                {showPreview && isPreviewfullScreen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.98 }}
+            <AnimatePresence>
+              {showPreview && isPreviewfullScreen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="fixed inset-0 z-[100] bg-white"
+                >
+                  <Preview
+                    tree={tree}
+                    openTabs={openTabs}
+                    isFullScreen={isPreviewfullScreen}
+                  />
+                  <motion.button
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="fixed inset-0 z-[100] bg-white"
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    onClick={() => setIsPreviewfullScreen(false)}
+                    className="absolute right-2 top-1 z-[110] flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white sm:right-4 sm:top-1.5 sm:px-3 sm:text-xs"
                   >
-                    <Preview
-                      tree={tree}
-                      openTabs={openTabs}
-                      isFullScreen={isPreviewfullScreen}
-                    />
-                    <motion.button
-                      type="button"
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      onClick={() => setIsPreviewfullScreen(false)}
-                      className="absolute right-2 top-1 z-[110] flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white sm:right-4 sm:top-1.5 sm:px-3 sm:text-xs"
-                    >
-                      <Minimize2 size={16} />
-                    </motion.button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <AnimatePresence initial={false}>
-              {showBottomPanel && (
-                <BottomPanel
-                  key="bottom-panel"
-                  projectId={id}
-                  onClose={() => setShowBottomPanel(false)}
-                />
+                    <Minimize2 size={16} />
+                  </motion.button>
+                </motion.div>
               )}
             </AnimatePresence>
           </div>
+
+          {/* Terminal at bottom of center column */}
+          <AnimatePresence initial={false}>
+            {showBottomPanel && (
+              <BottomPanel
+                key="bottom-panel"
+                projectId={id}
+                onClose={() => setShowBottomPanel(false)}
+              />
+            )}
+          </AnimatePresence>
         </div>
+
+        {/* Right Side: Full-height AI Chat Bot */}
+        <div
+          className={`${
+            mobilePanel === "chat" ? "flex h-full w-full" : "hidden"
+          } shrink-0 md:flex md:h-full md:w-auto`}
+        >
+          <AnimatePresence initial={false}>
+            {(showAIChat || mobilePanel === "chat") && (
+              <AiChatBot
+                key="ai-chat-bot"
+                projectId={id}
+                onClose={() => {
+                  setShowAIChat(false);
+                  setMobilePanel("editor");
+                }}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-around border-t border-white/[0.06] bg-[#0f0f12] py-2 md:hidden">
+        <button
+          onClick={() => setMobilePanel("explorer")}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
+            mobilePanel === "explorer" ? "text-white" : "text-zinc-500"
+          }`}
+        >
+          <Files size={18} />
+          Files
+        </button>
+
+        <button
+          onClick={() => {
+            setMobilePanel("editor");
+          }}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
+            mobilePanel === "editor" ? "text-white" : "text-zinc-500"
+          }`}
+        >
+          <Code2Icon size={18} />
+          Editor
+        </button>
+
+        <button
+          onClick={() => {
+            setMobilePanel("chat");
+            setShowAIChat(true)
+          }}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
+            mobilePanel === "chat" ? "text-white" : "text-zinc-500"
+          }`}
+        >
+          <Bot size={18} />
+          AI-Chat
+        </button>
+
+        <button
+          onClick={() => {
+            setShowBottomPanel(v => !v);
+          }}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
+            showBottomPanel ? "text-white" : "text-zinc-500"
+          }`}
+        >
+          <TerminalSquare size={18} />
+          Terminal
+        </button>
+
+        
       </div>
     </div>
   );
