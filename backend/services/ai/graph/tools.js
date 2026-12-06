@@ -1,5 +1,5 @@
 import { tool } from "@langchain/core/tools";
-import { createFile, createFolder, getFile, getTree } from "../utils/fetchFileAPIs.js";
+import { createFile, createFolder, deleteFile, getFile, getTree, updateFile } from "../utils/fetchFileAPIs.js";
 import z from "zod/v3";
 
 // extract dat from tree only required data
@@ -191,4 +191,90 @@ export const fileTools = ({ projectId, userId }) => {
       }),
     },
   );
+
+  const updateFileTool = tool(
+    async ({ name, fileId, content }) => {
+      console.log("Ai tool: update file");
+      const file = await updateFile({ userId, name, content, id:fileId });
+
+      return JSON.stringify({
+        success: true,
+        operation: "file_updated",
+        file: {
+          _id: file._id,
+          name: file.name,
+          type: file.type,
+          parentId: file.parentId,
+          language:file.language,
+          content:file.content
+        },
+      });
+    },
+    {
+      name: "update_file",
+      description: `
+           Update a existing file.
+           STRICT RULES:
+
+            1. Call get_file before updating.
+            2. fileId must be an actual file ID.
+            3. NEVER use a folder ID.
+            4. Send the complete updated file content.
+            5. Do not update files that do not exist.
+            6. After successful update continue with remaining work.
+            7. Do not call get_file again unless another modification is needed.
+
+           `,
+      schema: z.object({
+        name: z.string(),
+        fileId: z.string(),
+        content: z.string(),
+      }),
+    },
+  );
+
+  const deleteFileTool = tool(
+    async ({ fileId }) => {
+      console.log("Ai tool: delete file");
+      const file = await deleteFile({ userId, id:fileId });
+
+      return JSON.stringify({
+        success: true,
+        operation: "file_deleted",
+        file: {
+          _id: file._id
+        },
+      });
+    },
+    {
+      name: "delete_file",
+      description: `
+           Delete an EXISTING FILE from the project.
+
+          STRICT RULES:
+              
+          1. fileId must belong to an actual file.
+          2. NEVER pass a folder ID.
+          3. Use the exact file ID from get_tree.
+          4. Before deleting, make sure the target is actually a file.
+          5. Do not delete a file unless the user's request requires it.
+          6. Never use terminal commands to delete files.
+          7. After successful deletion, continue with the remaining work.
+          8. Do not call get_file after deletion.
+
+           `,
+      schema: z.object({
+        fileId: z.string()
+      }),
+    },
+  );
+
+  return [
+    getTreeTool,
+    getFileTool,
+    createFolderTool,
+    createFileTool,
+    updateFileTool,
+    deleteFileTool
+  ]
 };
