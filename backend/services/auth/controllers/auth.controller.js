@@ -5,45 +5,57 @@ import crypto from "crypto";
 import redis from "../../../shared/redis/redis.js";
 
 // login api
-export const login = async(req, res) => {
-    try {
-        const { token } =  req.body;
-        const decoadedToken = await getAuth(app).verifyIdToken(token);
-        let user = await User.findOne({firebaseUid:decoadedToken.uid});
-        // if user is not exist create a new one
-
-        if(!user){
-            // create a new user
-            user = await User.create({
-                firebaseUid:decoadedToken.uid,
-                name:decoadedToken.name,
-                email:decoadedToken.email,
-                avatar:decoadedToken.picture,
-            })
-        }
-        
-        // to generate seesion id
-        const sessionId = crypto.randomUUID();
-        await redis.set(`session-${sessionId}`, JSON.stringify({
-            name:user.name,
-            _id:user._id,
-            email:user.email,
-            avatar:user.avatar
-        }),"EX",60*60*24*7); // expire in 7 days
-
-        res.cookie("session", sessionId, {
-            httpOnly:true,
-            secure:false,
-            sameSite:"strict",
-            maxAge:1000*60*60*24*7
-        })
-
-
-        return res.status(200).json(user)
-    } catch (error) {
-        return res.status(500).json({message:"something went wrong",error})
+export const login = async (req, res) => {
+  try {
+    const { token } = req.body;
+    if (!token) {
+      return res.status(400).json({ message: "Token is required" });
     }
-}
+
+    const decodedToken = await getAuth(app).verifyIdToken(token);
+    let user = await User.findOne({ firebaseUid: decodedToken.uid });
+
+    if (!user) {
+      user = await User.create({
+        firebaseUid: decodedToken.uid,
+        name:
+          decodedToken.name ||
+          decodedToken.email?.split("@")[0] ||
+          "Google User",
+        email: decodedToken.email,
+        avatar: decodedToken.picture || undefined,
+      });
+    }
+
+    const sessionId = crypto.randomUUID();
+    await redis.set(
+      `session-${sessionId}`,
+      JSON.stringify({
+        name: user.name,
+        _id: user._id,
+        email: user.email,
+        avatar: user.avatar,
+      }),
+      "EX",
+      60 * 60 * 24 * 7
+    );
+
+    res.cookie("session", sessionId, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+    });
+
+    return res.status(200).json(user);
+  } catch (error) {
+    console.error("Login Error:", error);
+    return res.status(500).json({
+      message: "Something went wrong",
+      error: error.message,
+    });
+  }
+};
 
 
 // logout user

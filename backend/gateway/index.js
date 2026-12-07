@@ -46,12 +46,24 @@ app.use(
     process.env.PROJECT_SERVICE_URL || "http://localhost:3002"
   )
 );
+
 // file microservice
 app.use(
   "/api/file",
   protect,
   proxyWithHeader(process.env.FILE_SERVICE_URL || "http://localhost:3003")
 );
+
+// AI microservice
+app.use(
+  "/api/ai",
+  protect,
+  proxyWithHeader(
+    process.env.AI_SERVICE_UR || "http://localhost:3004"
+  )
+);
+
+
 
 // Gateway health check
 app.get("/", (req, res) => {
