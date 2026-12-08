@@ -294,7 +294,11 @@ function ProjectPage() {
             {(showAIChat || mobilePanel === "chat") && (
               <AiChatBot
                 key="ai-chat-bot"
+                history={history}
                 projectId={id}
+                onTreeRefresh={() => {
+                  loadTree(); // replace with your existing tree-loading function
+                }}
                 onClose={() => {
                   setShowAIChat(false);
                   setMobilePanel("editor");
@@ -331,7 +335,7 @@ function ProjectPage() {
         <button
           onClick={() => {
             setMobilePanel("chat");
-            setShowAIChat(true)
+            setShowAIChat(true);
           }}
           className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
             mobilePanel === "chat" ? "text-white" : "text-zinc-500"
@@ -343,7 +347,7 @@ function ProjectPage() {
 
         <button
           onClick={() => {
-            setShowBottomPanel(v => !v);
+            setShowBottomPanel((v) => !v);
           }}
           className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
             showBottomPanel ? "text-white" : "text-zinc-500"
@@ -352,8 +356,6 @@ function ProjectPage() {
           <TerminalSquare size={18} />
           Terminal
         </button>
-
-        
       </div>
     </div>
   );
