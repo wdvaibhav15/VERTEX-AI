@@ -1,7 +1,7 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages"
 import { fileTools } from "./tools.js";
 import llm from "../utils/llm.js";
-import { MessagesAnnotation, StateGraph } from "@langchain/langGraph"
+import { MessagesAnnotation, StateGraph } from "@langchain/langgraph"
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 
 const system_prompt=`
@@ -470,7 +470,7 @@ Do not make unnecessary tool calls.
 Return only:
 
 "Project completed."
-`  
+`     
 
 const max_message = 12;
 const getRecentMessages =  ( messages = [] ) => {
