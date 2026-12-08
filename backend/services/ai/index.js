@@ -1,6 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
+import router from "./routes/ai.routes.js";
 
 dotenv.config();
 
@@ -12,7 +13,7 @@ app.use(express.json());
 // Database connection
 connectDB();
 
-
+app.use("/", router)
 
 
 app.get("/", (req, res) => {

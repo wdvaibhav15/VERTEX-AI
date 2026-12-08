@@ -35,10 +35,11 @@ const sendEvent = (res, type, data) => {
     }
 }
 export const chat = async () => {
+    let disconnected = false
   try {
     const { projectId, message, history = [] } = req.body;
     const userId = req.header["x-user-id"];
-    let disconnected = false
+    
     if (!projectId) {
       return res.status(400).json({ message: "project id is not found" });
     }
@@ -114,10 +115,63 @@ export const chat = async () => {
                 continue;
             }
             // ai final response
+            let content = ""
+            if(typeof last.content == "string"){
+                content = last.content
+            }else if(Array.isArray(last.content)) {
+                content = last.content
+                          .filter((item) => item.type == "text")
+                          .map((item) => item.text).join("")
+            }
+            if(content){
+                finalMessage = content
+                sendEvent(res, "message", {content})
+            }
         }
         if(chunk.tools){
+            const toolMessages = chunk.tools?.messages || []
+            for(const toolMessage of toolMessages){
+                let result = null
+                try {
+                    result = typeof toolMessage == "string"?JSON.parse(toolMessage.content):toolMessage.content
+                } catch (error) {
+                    result = null
+                }
 
+                if(result?.operation){
+                    sendEvent(res, result.operation, result)
+                    continue;
+                }
+                sendEvent(res,"tool_result", typeof toolMessage == "string"?toolMessage.content:JSON.stringify(toolMessage.content) )
+            }
         }
     }
-  } catch (error) {}
+
+    if(!disconnected && !res.writableEnded){
+        sendEvent(res, "done",{
+             success:true, 
+             messages: finalMessage || "done"
+            })
+            res.end()
+    }
+  } catch (error) {
+    console.log(`AI stream error: ${error}`)
+    if(disconnected){
+        return;
+    }
+    if(res.headersSent){
+        sendEvent(res,"error", {
+            success: false,
+            messages:error?.message || "AI request failed"
+        })
+        if(!res.writableEnded){
+            res.end()
+        }
+        return;
+    }
+    return res.status(500).json({
+        success:false,
+        message: error?.message || "AI request failed"
+    })
+  }
 };
