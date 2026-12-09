@@ -1,7 +1,13 @@
-
-import { Send, Sparkles } from "lucide-react";
+import {
+  FileMinus,
+  FilePen,
+  FilePlus2,
+  FolderPlus,
+  Send,
+  Sparkles,
+} from "lucide-react";
 import React, { useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 const FILE_EVENT_TYPES = new Set([
   "file_created",
@@ -10,24 +16,78 @@ const FILE_EVENT_TYPES = new Set([
   "folder_created",
 ]);
 
-function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
+const TOOL_META = {
+  folder_created: {
+    icon: FolderPlus,
+    color: "text-sky-400",
+    label: "Created folder",
+  },
+  file_created: {
+    icon: FilePlus2,
+    color: "text-emerald-400",
+    label: "Created file",
+  },
+  file_updated: {
+    icon: FilePen,
+    color: "text-amber-400",
+    label: "Updated file",
+  },
+  file_deleted: {
+    icon: FileMinus,
+    color: "text-red-400",
+    label: "Deleted file",
+  },
+};
+
+const ToolBadge = ({ toolType, detail }) => {
+  const meta = TOOL_META[toolType];
+  if (!meta) return null;
+
+  const Icon = meta.icon;
+  const name =
+    detail?.file?.name ||
+    detail?.folder?.name ||
+    detail?.name ||
+    "";
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      className="flex items-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-300"
+    >
+      <Icon size={14} className={`shrink-0 ${meta.color}`} />
+      <span className="font-medium">{meta.label}</span>
+      {name && (
+        <span className="truncate font-mono text-[11px] text-zinc-400">
+          {name}
+        </span>
+      )}
+    </motion.div>
+  );
+};
+
+function AiChatBot({ projectId, history = [], onFileEvent, onTreeRefresh }) {
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const appendActivity = (msgId, label) => {
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === msgId
-          ? {
-              ...m,
-              activities: m.activities?.includes(label)
-                ? m.activities
-                : [...(m.activities || []), label],
-            }
-          : m
-      )
-    );
+  const onEvent = (toolType, data) => {
+    if (!(toolType in TOOL_META)) return;
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        role: "tool",
+        toolType,
+        detail: data,
+      },
+    ]);
+    onFileEvent?.({ type: toolType, payload: data });
+    onTreeRefresh?.(data);
   };
 
   const handleChat = async () => {
@@ -40,12 +100,19 @@ function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
     const userMsgId = crypto.randomUUID();
     const assistantMsgId = crypto.randomUUID();
 
+    const conversationHistory =
+      history.length > 0
+        ? history
+        : messages
+            .filter((m) => m.content && (m.role === "user" || m.role === "assistant"))
+            .map((m) => ({ role: m.role, content: m.content }));
+
     setMessage("");
     setIsLoading(true);
     setMessages((prev) => [
       ...prev,
       { id: userMsgId, role: "user", content: trimmed },
-      { id: assistantMsgId, role: "assistant", content: "", activities: [] },
+      { id: assistantMsgId, role: "assistant", content: "" },
     ]);
 
     let hasFileChanges = false;
@@ -61,7 +128,7 @@ function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
         body: JSON.stringify({
           projectId,
           message: trimmed,
-          history,
+          history: conversationHistory,
         }),
       });
 
@@ -110,56 +177,37 @@ function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
 
             if (!dataText) continue;
 
-            let parsed;
+            let data;
             try {
-              parsed = JSON.parse(dataText);
+              data = JSON.parse(dataText);
             } catch {
-              parsed = { content: dataText };
+              data = { content: dataText };
             }
 
             if (eventType === "error") {
-              throw new Error(parsed?.message || parsed?.content || "Stream error");
+              throw new Error(
+                data?.message || data?.messages || data?.content || "Stream error"
+              );
             }
 
             if (FILE_EVENT_TYPES.has(eventType)) {
               hasFileChanges = true;
-              const itemName = parsed?.file?.name || parsed?.folder?.name || "";
-              const actionLabel =
-                eventType === "file_created"
-                  ? `Created ${itemName || "file"}`
-                  : eventType === "file_updated"
-                  ? `Updated ${itemName || "file"}`
-                  : eventType === "file_deleted"
-                  ? `Deleted ${itemName || "file"}`
-                  : `Created folder ${itemName || ""}`.trim();
-
-              appendActivity(assistantMsgId, actionLabel);
-              onFileEvent?.({ type: eventType, payload: parsed });
-              onTreeRefresh?.(parsed);
-              continue;
-            }
-
-            if (eventType === "tool_start" && parsed?.tool === "get_tree") {
-              appendActivity(assistantMsgId, "Inspecting project tree...");
-              continue;
-            }
-
-            if (eventType === "tool_result") {
+              onEvent(eventType, data);
               continue;
             }
 
             if (eventType === "done") {
               if (hasFileChanges) {
-                onTreeRefresh?.({ type: "done", payload: parsed });
+                onTreeRefresh?.({ type: "done", payload: data });
               }
               continue;
             }
 
             if (eventType === "message") {
               const chunk =
-                typeof parsed === "string"
-                  ? parsed
-                  : parsed?.content ?? parsed?.delta ?? parsed?.token ?? "";
+                typeof data === "string"
+                  ? data
+                  : data?.content ?? data?.delta ?? data?.token ?? "";
 
               if (chunk) {
                 setMessages((prev) =>
@@ -205,7 +253,7 @@ function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-3">
-        {messages.length === 0 ? (
+        {messages.length === 0 && (
           <div className="mt-10 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02]">
               <Sparkles size={32} className="text-sky-400" />
@@ -217,35 +265,43 @@ function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
               Ask me to create or modify files or code.
             </p>
           </div>
-        ) : (
-          messages.map((m) => (
-            <div
-              key={m.id}
-              className={`rounded-lg px-3 py-2 text-[13px] whitespace-pre-wrap ${
-                m.role === "user"
-                  ? "ml-6 bg-sky-500/20 text-sky-100"
-                  : "mr-4 border border-white/[0.06] bg-white/[0.03] text-zinc-200"
-              }`}
-            >
-              {m.role === "assistant" && m.activities?.length > 0 && (
-                <div className="mb-1.5 space-y-1">
-                  {m.activities.map((act, idx) => (
-                    <div
-                      key={`${m.id}-act-${idx}`}
-                      className="text-[11px] text-sky-300/90"
-                    >
-                      • {act}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {m.content ||
-                (isLoading && m.role === "assistant" && !m.activities?.length
-                  ? "Thinking..."
-                  : "")}
-            </div>
-          ))
         )}
+
+        <AnimatePresence initial={false}>
+          {messages.map((msg, i) => {
+            if (msg.role === "tool") {
+              return (
+                <ToolBadge
+                  key={msg.id || i}
+                  toolType={msg.toolType}
+                  detail={msg.detail}
+                />
+              );
+            }
+
+            if (msg.role === "user") {
+              return (
+                <div
+                  key={msg.id || i}
+                  className="ml-6 rounded-lg bg-sky-500/20 px-3 py-2 text-[13px] whitespace-pre-wrap text-sky-100"
+                >
+                  {msg.content}
+                </div>
+              );
+            }
+
+            if (!msg.content && !isLoading) return null;
+
+            return (
+              <div
+                key={msg.id || i}
+                className="mr-4 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[13px] whitespace-pre-wrap text-zinc-200"
+              >
+                {msg.content || "Thinking..."}
+              </div>
+            );
+          })}
+        </AnimatePresence>
       </div>
 
       <div className="border-t border-white/[0.06] p-3">
@@ -275,4 +331,4 @@ function AiChat({ projectId, history = [], onFileEvent, onTreeRefresh }) {
   );
 }
 
-export default AiChat;
+export default AiChatBot;
