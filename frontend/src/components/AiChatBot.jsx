@@ -1,11 +1,4 @@
-import {
-  FileMinus,
-  FilePen,
-  FilePlus2,
-  FolderPlus,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { FilePen, FilePlus2, FolderPlus, Send, Sparkles } from "lucide-react";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
