@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Terminal as XTerminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
- 
+import {io} from "socket.io-client"
 
 const Terminal = ({ projectId, userId }) => {
 
@@ -27,9 +27,30 @@ const Terminal = ({ projectId, userId }) => {
   const fitAddon = new FitAddon();
   terminal.loadAddon(fitAddon);
   terminal.open(containerRef.current);
+   const fitTerminal = () => {
+    try {
+      fitAddon.fit()
+    } catch (error) {
+      console.log(error)
+    }
+   }
+   fitTerminal()
 
   const terminal_url = import.meta.env.VITE_TERMINAL_SERVICE_URL;
 
+  if(!terminal_url){
+    terminal.write("\r\n\x1b[31mVITE_TERMINAL_URL missing\x1b[0m\r\n")
+    return ()=>terminal.dispose()
+  }
+
+  const socket = io(terminal_url, {
+    transports:["websocket"],
+    withCredentials:true
+  })
+
+  socket.on("connect", () => {
+    console.log("socket connected ->")
+  })
   },[])
 
  
