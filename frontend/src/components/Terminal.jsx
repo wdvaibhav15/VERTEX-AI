@@ -29,7 +29,8 @@ const Terminal = ({ projectId, userId }) => {
   terminal.open(containerRef.current);
    const fitTerminal = () => {
     try {
-      fitAddon.fit()
+       fitAddon.fit()
+
     } catch (error) {
       console.log(error)
     }
@@ -39,6 +40,7 @@ const Terminal = ({ projectId, userId }) => {
   const terminal_url = import.meta.env.VITE_TERMINAL_SERVICE_URL;
 
   if(!terminal_url){
+
     terminal.write("\r\n\x1b[31mVITE_TERMINAL_URL missing\x1b[0m\r\n")
     return ()=>terminal.dispose()
   }
@@ -57,6 +59,7 @@ const Terminal = ({ projectId, userId }) => {
 
   return (
   <div ref={containerRef}>
+
     <div ref={containerRef}/>
   </div>
 )
