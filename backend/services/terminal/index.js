@@ -158,6 +158,7 @@ io.on("connection", (socket) => {
 
         const existingSession = sessions.get(socket.id);
         if (existingSession) {
+          existingSession.exited = true;
           try {
             existingSession.ptyProcess.kill();
           } catch {}
@@ -169,29 +170,15 @@ io.on("connection", (socket) => {
 
         const { root } = await syncProject(projectId, userId);
 
-        const ptyProcess = pty.spawn(SHELL, 
-          [], 
-          {
-            name: "xterm-256color",
-            cols,
-            rows,
-            cwd: root,
-            env: {
-              ...process.env,
-              FORCE_COLOR: "1",
-            },
-        });
-
-        ptyProcess.onData((data) => {
-          send(socket, data);
-        });
-
-        ptyProcess.onExit(({ exitCode }) => {
-          send(socket, `\r\n\x1b[90m[shell exited: ${exitCode}]\x1b[0m\r\n`);
-          const session = sessions.get(socket.id);
-          if (session?.ptyProcess === ptyProcess) {
-            sessions.delete(socket.id);
-          }
+        const ptyProcess = pty.spawn(SHELL, [], {
+          name: "xterm-256color",
+          cols,
+          rows,
+          cwd: root,
+          env: {
+            ...process.env,
+            FORCE_COLOR: "1",
+          },
         });
 
         sessions.set(socket.id, {
@@ -202,12 +189,18 @@ io.on("connection", (socket) => {
           exited: false,
         });
 
-        // ptyProcess.onExit(() => {
-        //   const session = sessions.get(socket.id);
-        //   if (session?.ptyProcess === ptyProcess) {
-        //     session.exited = true;
-        //   }
-        // });
+        ptyProcess.onData((data) => {
+          send(socket, data);
+        });
+
+        ptyProcess.onExit(({ exitCode }) => {
+          const session = sessions.get(socket.id);
+          if (session?.ptyProcess === ptyProcess) {
+            session.exited = true;
+            sessions.delete(socket.id);
+          }
+          send(socket, `\r\n\x1b[90m[shell exited: ${exitCode}]\x1b[0m\r\n`);
+        });
 
         socket.emit("terminal:ready", { cols, rows });
       } catch (error) {
@@ -250,7 +243,7 @@ io.on("connection", (socket) => {
         session.ptyProcess.kill();
       } catch {}
       sessions.delete(socket.id);
-    } 
+    }
   });
 });
 

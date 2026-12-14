@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 import { Terminal as XTerminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
@@ -9,9 +8,9 @@ const Terminal = ({ projectId, userId }) => {
   const containerRef = useRef(null);
 
   useEffect(() => {
-    
     if (!projectId || !userId || !containerRef.current) return;
-    console.log("projectId:", projectId, "userId:", userId)
+    console.log("projectId:", projectId, "userId:", userId);
+
     const terminal = new XTerminal({
       cursorBlink: true,
       cursorStyle: "block",
@@ -25,7 +24,7 @@ const Terminal = ({ projectId, userId }) => {
         selectionBackground: "#264f78",
       },
     });
-    
+
     const fitAddon = new FitAddon();
     terminal.loadAddon(fitAddon);
     terminal.open(containerRef.current);
@@ -61,7 +60,6 @@ const Terminal = ({ projectId, userId }) => {
         rows: terminal.rows || 30,
         cols: terminal.cols || 80,
       });
-      isInitialized = true;
     };
 
     const emitResize = () => {
@@ -83,12 +81,23 @@ const Terminal = ({ projectId, userId }) => {
       emitInit();
     });
 
-    socket.on("disconnect", () => {
-      isInitialized = false;
+    socket.on("terminal:ready", ({ cols, rows } = {}) => {
+      console.log("terminal:ready", { cols, rows });
+      isInitialized = true;
+      fitTerminal();
+      emitResize();
     });
 
+    
+
     socket.on("terminal:data", (data) => {
-      terminal.write(data);
+      terminal.write(String(data || ""));
+    });
+
+    socket.on("disconnect", (reason) => {
+      console.log("socket disconnected ->", reason);
+      isInitialized = false;
+      terminal.write("\r\n\x1b[33m[terminal disconnected]\x1b[0m\r\n");
     });
 
     const dataDisposable = terminal.onData((data) => {
@@ -108,8 +117,9 @@ const Terminal = ({ projectId, userId }) => {
       resizeObserver.disconnect();
       dataDisposable.dispose();
       socket.off("connect");
-      socket.off("disconnect");
+      socket.off("terminal:ready");
       socket.off("terminal:data");
+      socket.off("disconnect");
       socket.disconnect();
       terminal.dispose();
     };
