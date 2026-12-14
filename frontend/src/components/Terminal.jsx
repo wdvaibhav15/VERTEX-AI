@@ -1,68 +1,121 @@
+
 import React, { useEffect, useRef } from "react";
 import { Terminal as XTerminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
-import {io} from "socket.io-client"
+import { io } from "socket.io-client";
 
 const Terminal = ({ projectId, userId }) => {
-
   const containerRef = useRef(null);
-  useEffect(()=>{
-    if(!projectId || !userId ) return;
-     const terminal = new XTerminal({
-    cursorBlink: true,
-    cursorStyle: "block",
-    fontSize: 13,
-    fontFamily: "Menlo, Monaco, Consolas, monospace",
-    scrollback: 5000,
 
-    theme: {
-      background: "#0d0d0f",
-      foreground: "#d4d4d4",
-      cursor: "#ffffff",
-      selectionBackground: "#264f78",
-    },
-  });
+  useEffect(() => {
+    
+    if (!projectId || !userId || !containerRef.current) return;
+    console.log("projectId:", projectId, "userId:", userId)
+    const terminal = new XTerminal({
+      cursorBlink: true,
+      cursorStyle: "block",
+      fontSize: 13,
+      fontFamily: "Menlo, Monaco, Consolas, monospace",
+      scrollback: 5000,
+      theme: {
+        background: "#0d0d0f",
+        foreground: "#d4d4d4",
+        cursor: "#ffffff",
+        selectionBackground: "#264f78",
+      },
+    });
+    
+    const fitAddon = new FitAddon();
+    terminal.loadAddon(fitAddon);
+    terminal.open(containerRef.current);
 
-  const fitAddon = new FitAddon();
-  terminal.loadAddon(fitAddon);
-  terminal.open(containerRef.current);
-   const fitTerminal = () => {
-    try {
-       fitAddon.fit()
+    const fitTerminal = () => {
+      try {
+        fitAddon.fit();
+      } catch (error) {
+        console.log(error);
+      }
+    };
 
-    } catch (error) {
-      console.log(error)
+    fitTerminal();
+
+    const terminalUrl = import.meta.env.VITE_TERMINAL_SERVICE_URL;
+    if (!terminalUrl) {
+      terminal.write("\r\n\x1b[31mVITE_TERMINAL_SERVICE_URL missing\x1b[0m\r\n");
+      return () => terminal.dispose();
     }
-   }
-   fitTerminal()
 
-  const terminal_url = import.meta.env.VITE_TERMINAL_SERVICE_URL;
+    const socket = io(terminalUrl, {
+      transports: ["websocket"],
+      withCredentials: true,
+    });
 
-  if(!terminal_url){
+    let isInitialized = false;
 
-    terminal.write("\r\n\x1b[31mVITE_TERMINAL_URL missing\x1b[0m\r\n")
-    return ()=>terminal.dispose()
-  }
+    const emitInit = () => {
+      fitTerminal();
+      socket.emit("terminal:init", {
+        projectId,
+        userId,
+        rows: terminal.rows || 30,
+        cols: terminal.cols || 80,
+      });
+      isInitialized = true;
+    };
 
-  const socket = io(terminal_url, {
-    transports:["websocket"],
-    withCredentials:true
-  })
+    const emitResize = () => {
+      if (!isInitialized || !socket.connected) return;
+      if (terminal.cols >= 1 && terminal.rows >= 1) {
+        socket.emit("terminal:resize", {
+          cols: terminal.cols,
+          rows: terminal.rows,
+        });
+      }
+    };
 
-  socket.on("connect", () => {
-    console.log("socket connected ->")
-  })
-  },[])
+    if (socket.connected) {
+      emitInit();
+    }
 
- 
+    socket.on("connect", () => {
+      console.log("socket connected ->");
+      emitInit();
+    });
 
-  return (
-  <div ref={containerRef}>
+    socket.on("disconnect", () => {
+      isInitialized = false;
+    });
 
-    <div ref={containerRef}/>
-  </div>
-)
+    socket.on("terminal:data", (data) => {
+      terminal.write(data);
+    });
+
+    const dataDisposable = terminal.onData((data) => {
+      if (socket.connected) {
+        socket.emit("terminal:write", data);
+      }
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      fitTerminal();
+      emitResize();
+    });
+    resizeObserver.observe(containerRef.current);
+
+    return () => {
+      isInitialized = false;
+      resizeObserver.disconnect();
+      dataDisposable.dispose();
+      socket.off("connect");
+      socket.off("disconnect");
+      socket.off("terminal:data");
+      socket.disconnect();
+      terminal.dispose();
+    };
+  }, [projectId, userId]);
+
+  return <div ref={containerRef} className="h-full w-full" />;
 };
 
 export default Terminal;

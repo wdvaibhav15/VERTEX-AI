@@ -6,11 +6,14 @@ import Terminal from "./Terminal.jsx";
 
 const BottomPanel = ({ projectId: propProjectId, onClose }) => {
   const [activeTab, setActiveTab] = useState("terminal");
+
   const { currentProject } = useSelector((state) => state.project);
+  const { userData } = useSelector((state) => state.user);
 
-  const projectId = currentProject?._id ?? propProjectId;
-  const userId = currentProject?.owner;
-
+  const projectDetails = currentProject?.project ?? currentProject;
+  const projectId = projectDetails?._id ?? propProjectId;
+  const userId = projectDetails?.owner ?? userData?.user?._id;
+  
   return (
     <motion.div
       key="vscode-bottom-panel"

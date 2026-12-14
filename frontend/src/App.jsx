@@ -1,23 +1,38 @@
 import React, { useEffect } from "react";
-import { BrowserRouter, Routes, Route, UNSAFE_SingleFetchRedirectSymbol } from "react-router-dom";
-import Dashboard from "./pages/Dashboard";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useDispatch } from "react-redux";
+import Dashboard from "./pages/Dashboard";
+import ProjectPage from "./pages/ProjectPage.jsx";
 import { setUserData } from "./redux/userSlice.js";
 import { me } from "./apiCalls/me.js";
-import ProjectPage from "./pages/ProjectPage.jsx";
 
 const App = () => {
-
   const dispatch = useDispatch();
-  useEffect(() => {
-    const fetch = async () => {
-      const data = await me()
-      dispatch(setUserData(data))
-    }
-    fetch()
-  },[])
-  return (
 
+  useEffect(() => {
+    let active = true;
+
+    const loadUser = async () => {
+      try {
+        const data = await me();
+        if (active) {
+          dispatch(setUserData(data));
+        }
+      } catch {
+        if (active) {
+          dispatch(setUserData(null));
+        }
+      }
+    };
+
+    loadUser();
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch]);
+
+  return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Dashboard />} />

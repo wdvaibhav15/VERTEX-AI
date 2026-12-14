@@ -1,7 +1,9 @@
+
 import express from "express";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import http from "http";
+
 import { Server } from "socket.io";
 import os from "os";
 import path from "path";
@@ -9,11 +11,11 @@ import fs from "fs/promises";
 import pty from "node-pty";
 
 dotenv.config();
-
-const app = express();
 const port = process.env.PORT || 3005;
+const app = express();
 
 app.use(express.json());
+const server = http.createServer(app);
 
 // Database connection
 connectDB();
@@ -26,12 +28,9 @@ app.get("/", (req, res) => {
 
 const fileServiceUrl = process.env.FILE_SERVICE_URL || "http://localhost:3003";
 
-const WORKSPACE_ROOT = path.join(os.tmpdir(), "vertex-ai"); // c://temp/vertex-ai/34567890id
+const WORKSPACE_ROOT = path.join(os.tmpdir(), "vertex-ai");
 const SHELL = process.platform === "win32" ? "powershell.exe" : "bash";
 
-// crating server using http
-const server = http.createServer(app);
-// implement the socket io
 const io = new Server(server, {
   cors: {
     origin: true,
@@ -40,6 +39,7 @@ const io = new Server(server, {
 });
 
 const sessions = new Map();
+
 const send = (socket, data) => {
   if (!socket.connected) {
     return;
@@ -48,17 +48,23 @@ const send = (socket, data) => {
 };
 
 const safeName = (name) => {
-  if (!name || name === "." || name.include("/") || name.include("\\")) {
-    throw new Error(`invalid file/ folder name: ${name}`);
+  if (
+    typeof name !== "string" ||
+    !name ||
+    name === "." ||
+    name === ".." ||
+    name.includes("/") ||
+    name.includes("\\")
+  ) {
+    throw new Error(`Invalid file/folder name: ${name}`);
   }
   return name;
 };
 
 const workspace = (projectId) => {
-  return path.join(WORKSPACE_ROOT, String(projectId));
+  return path.join(WORKSPACE_ROOT, safeName(String(projectId)));
 };
 
-// to manage rows or column in terminal
 const normaliseCols = (cols) => {
   const value = Number(cols);
   if (!Number.isFinite(value)) {
@@ -79,22 +85,25 @@ const getTree = async (projectId, userId) => {
   const url = `${fileServiceUrl}/tree/${projectId}`;
 
   const response = await fetch(url, {
-    heaaders: {
+    headers: {
       "x-user-id": String(userId),
     },
   });
+
   const text = await response.text();
   let data = {};
   try {
     data = text ? JSON.parse(text) : {};
-  } catch (error) {
+  } catch {
     data = { message: text };
   }
+
   if (!response.ok) {
     throw new Error(
-      data?.message || `file service returned ${response.status}`,
+      data?.message || `file service returned ${response.status}`
     );
   }
+
   return Array.isArray(data.tree) ? data.tree : [];
 };
 
@@ -104,6 +113,7 @@ const writeNodes = async (nodes, directory) => {
   for (const node of nodes) {
     const name = safeName(node.name);
     const target = path.join(directory, name);
+     
     if (node.type === "folder") {
       await fs.mkdir(target, { recursive: true });
       await writeNodes(node.children || [], target);
@@ -122,7 +132,7 @@ const syncProject = async (projectId, userId) => {
   const root = workspace(projectId);
   await fs.mkdir(root, { recursive: true });
 
-  if (tree.length == 1 && tree[0]?.type == "folder") {
+  if (tree.length === 1 && tree[0]?.type === "folder") {
     await writeNodes(tree[0].children || [], root);
   } else {
     await writeNodes(tree, root);
@@ -136,35 +146,40 @@ io.on("connection", (socket) => {
 
   socket.on(
     "terminal:init",
-    async ({ projectId, userId, cols = 80, rows = 30 }) => {
+    async ({ projectId, userId, cols = 80, rows = 30 } = {}) => {
       try {
-        projectId = String(projectId);
-        userId = String(userId);
-
+        console.log("terminal initialized");
         if (!projectId || !userId) {
           throw new Error("Project ID and User ID are required");
         }
+
+        projectId = String(projectId);
+        userId = String(userId);
 
         const existingSession = sessions.get(socket.id);
         if (existingSession) {
           try {
             existingSession.ptyProcess.kill();
-          } catch (error) {}
+          } catch {}
           sessions.delete(socket.id);
         }
+
         cols = normaliseCols(cols);
         rows = normaliseRows(rows);
 
         const { root } = await syncProject(projectId, userId);
-        const ptyProcess = pty.spawn(SHELL, [], {
-          name: "xterm-256color",
-          cols,
-          rows,
-          cwd: root,
-          env: {
-            ...process.env,
-            FORCE_COLOR: "1",
-          },
+
+        const ptyProcess = pty.spawn(SHELL, 
+          [], 
+          {
+            name: "xterm-256color",
+            cols,
+            rows,
+            cwd: root,
+            env: {
+              ...process.env,
+              FORCE_COLOR: "1",
+            },
         });
 
         ptyProcess.onData((data) => {
@@ -174,7 +189,7 @@ io.on("connection", (socket) => {
         ptyProcess.onExit(({ exitCode }) => {
           send(socket, `\r\n\x1b[90m[shell exited: ${exitCode}]\x1b[0m\r\n`);
           const session = sessions.get(socket.id);
-          if (session?.ptyProcess == ptyProcess) {
+          if (session?.ptyProcess === ptyProcess) {
             sessions.delete(socket.id);
           }
         });
@@ -184,52 +199,66 @@ io.on("connection", (socket) => {
           userId,
           cwd: root,
           ptyProcess,
+          exited: false,
         });
 
-        socket.emit("terminal: ready", { cols, rows });
+        // ptyProcess.onExit(() => {
+        //   const session = sessions.get(socket.id);
+        //   if (session?.ptyProcess === ptyProcess) {
+        //     session.exited = true;
+        //   }
+        // });
+
+        socket.emit("terminal:ready", { cols, rows });
       } catch (error) {
         console.log("terminal:init error", error);
-        send(socket, `\r\n\x1b[31m${error.message}\x1b[0m\r\n`);
+        send(socket, `\r\n\x1b[31m${error?.message || String(error)}\x1b[0m\r\n`);
       }
-    },
+    }
   );
 
   socket.on("terminal:write", (data) => {
     const session = sessions.get(socket.id);
-    if (!session) return;
-    session.ptyProcess.write(String(data));
+    if (!session || session.exited) return;
+    try {
+      session.ptyProcess.write(String(data));
+    } catch {}
   });
 
-  socket.on("terminal:resize", ({ cols, rows }) => {
+  socket.on("terminal:resize", ({ cols, rows } = {}) => {
     const session = sessions.get(socket.id);
-    if (!session) return;
-    cols = Number(cols);
-    rows = Number(rows);
+    if (!session || session.exited) return;
 
-    if (!NumberisFinite(cols) || !isFinite(rows)) return;
-    cols = normaliseCols(cols);
-    rows = normaliseRows(rpws);
+    const numCols = Number(cols);
+    const numRows = Number(rows);
+    if (!Number.isFinite(numCols) || !Number.isFinite(numRows)) return;
 
-    session.ptyProcess.resize(cols, rows);
+    const nextCols = normaliseCols(numCols);
+    const nextRows = normaliseRows(numRows);
+
+    try {
+      session.ptyProcess.resize(nextCols, nextRows);
+    } catch {}
   });
 
   socket.on("disconnect", () => {
     console.log("terminal disconnected");
     const session = sessions.get(socket.id);
     if (session) {
+      session.exited = true;
       try {
         session.ptyProcess.kill();
       } catch {}
       sessions.delete(socket.id);
-    }
+    } 
   });
 });
 
-// health route
+// Health route
 app.get("/health", (req, res) => {
   return res.json({
-    success:true,
-    service:"terminal"
+    success: true,
+    service: "terminal",
   });
 });
 
