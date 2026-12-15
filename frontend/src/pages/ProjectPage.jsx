@@ -1,3 +1,4 @@
+
 // import React, { useState, useEffect, useCallback } from "react";
 // import { useParams } from "react-router-dom";
 // import TopBar from "../components/TopBar";
@@ -25,21 +26,26 @@
 
 // function ProjectPage() {
 //   const { id } = useParams();
-//   const [showExplorer, setShowExplorer] = useState(false);
+//   const [showExplorer, setShowExplorer] = useState(true);
+//   const [showAIChat, setShowAIChat] = useState(true);
 //   const [showPreview, setShowPreview] = useState(false);
 //   const [isPreviewfullScreen, setIsPreviewfullScreen] = useState(false);
-//   const [showAIChat, setShowAIChat] = useState(false);
-//   const [openTabs, setOpenTabs] = useState([]);
-//   const [activeTab, setActiveTab] = useState(null);
-//   const [showBottomPanel, setShowBottomPanel] = useState(false);
-
 //   const [tree, setTree] = useState([]);
 //   const [mobilePanel, setMobilePanel] = useState("explorer");
+//   const [openTabs, setOpenTabs] = useState([]);
+//   const [activeTab, setActiveTab] = useState(null);
+//   const [showBottomPanel, setShowBottomPanel] = useState(true);
+
+  
 //   const dispatch = useDispatch();
 
 //   const handleGetProject = useCallback(async () => {
-//     const data = await getProjectById(id);
-//     dispatch(setCurrentproject(data));
+//     try {
+//       const data = await getProjectById(id);
+//       dispatch(setCurrentproject(data));
+//     } catch (error) {
+//       console.error("Load project error:", error);
+//     }
 //   }, [id, dispatch]);
 
 //   const loadTree = useCallback(async () => {
@@ -71,7 +77,7 @@
 //                 ? fresh.content
 //                 : (tab.content ?? ""),
 //           };
-//         }),
+//         })
 //       );
 
 //       setActiveTab((prevActive) => {
@@ -146,7 +152,7 @@
 //           </AnimatePresence>
 //         </div>
 
-//         {/* Center Column: Editor/Preview + Terminal (between Explorer and Right AI Chat) */}
+//         {/* Center Column: Editor/Preview + Terminal */}
 //         <div
 //           className={`${
 //             mobilePanel === "editor" ? "flex h-full" : "hidden"
@@ -294,10 +300,9 @@
 //             {(showAIChat || mobilePanel === "chat") && (
 //               <AiChatBot
 //                 key="ai-chat-bot"
-//                 history={history}
 //                 projectId={id}
 //                 onTreeRefresh={() => {
-//                   loadTree(); // replace with your existing tree-loading function
+//                   loadTree();
 //                 }}
 //                 onClose={() => {
 //                   setShowAIChat(false);
@@ -389,16 +394,16 @@ import AiChatBot from "../components/AiChatBot.jsx";
 
 function ProjectPage() {
   const { id } = useParams();
-  const [showExplorer, setShowExplorer] = useState(false);
+  const [showExplorer, setShowExplorer] = useState(true);
+  const [showAIChat, setShowAIChat] = useState(true);
   const [showPreview, setShowPreview] = useState(false);
   const [isPreviewfullScreen, setIsPreviewfullScreen] = useState(false);
-  const [showAIChat, setShowAIChat] = useState(false);
-  const [openTabs, setOpenTabs] = useState([]);
-  const [activeTab, setActiveTab] = useState(null);
-  const [showBottomPanel, setShowBottomPanel] = useState(false);
-
   const [tree, setTree] = useState([]);
   const [mobilePanel, setMobilePanel] = useState("explorer");
+  const [openTabs, setOpenTabs] = useState([]);
+  const [activeTab, setActiveTab] = useState(null);
+  const [showBottomPanel, setShowBottomPanel] = useState(true);
+
   const dispatch = useDispatch();
 
   const handleGetProject = useCallback(async () => {
@@ -416,7 +421,6 @@ function ProjectPage() {
       const nextTree = Array.isArray(data?.tree) ? data.tree : [];
       setTree(nextTree);
 
-      // Sync metadata/content from tree while preserving any existing tab content
       const nodeById = new Map();
       const indexNodes = (items = []) => {
         for (const item of items) {
@@ -477,9 +481,10 @@ function ProjectPage() {
   };
 
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-[#0a0a0c]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#0a0a0c]">
       <div className="pointer-events-none absolute -top-40 left-1/3 h-96 w-96 rounded-full bg-sky-500/10 blur-[140px]" />
       <div className="pointer-events-none absolute -top-20 right-1/4 h-80 w-80 rounded-full bg-violet-500/10 blur-[140px]" />
+
       <TopBar showPreview={showPreview} setShowPreview={setShowPreview} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -498,8 +503,8 @@ function ProjectPage() {
         {/* Left Explorer */}
         <div
           className={`${
-            mobilePanel === "explorer" ? "flex h-full" : "hidden"
-          } shrink-0 md:flex md:h-full`}
+            mobilePanel === "explorer" ? "flex h-full w-full sm:w-64" : "hidden"
+          } shrink-0 md:flex md:h-full md:w-auto`}
         >
           <AnimatePresence initial={false}>
             {showExplorer && (
@@ -529,6 +534,9 @@ function ProjectPage() {
                 exit={{ opacity: 0, scale: 0.9 }}
                 onClick={() => setIsPreviewfullScreen((v) => !v)}
                 title={
+                  isPreviewfullScreen ? "Exit fullscreen" : "Fullscreen preview"
+                }
+                aria-label={
                   isPreviewfullScreen ? "Exit fullscreen" : "Fullscreen preview"
                 }
                 className="pointer-events-auto flex cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-[#111113]/95 p-1.5 text-zinc-400 shadow-lg shadow-black/40 backdrop-blur hover:text-white sm:p-2"
@@ -631,6 +639,8 @@ function ProjectPage() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     onClick={() => setIsPreviewfullScreen(false)}
+                    title="Exit fullscreen"
+                    aria-label="Exit fullscreen"
                     className="absolute right-2 top-1 z-[110] flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white sm:right-4 sm:top-1.5 sm:px-3 sm:text-xs"
                   >
                     <Minimize2 size={16} />
@@ -640,7 +650,6 @@ function ProjectPage() {
             </AnimatePresence>
           </div>
 
-          {/* Terminal at bottom of center column */}
           <AnimatePresence initial={false}>
             {showBottomPanel && (
               <BottomPanel
@@ -663,9 +672,7 @@ function ProjectPage() {
               <AiChatBot
                 key="ai-chat-bot"
                 projectId={id}
-                onTreeRefresh={() => {
-                  loadTree();
-                }}
+                onTreeRefresh={loadTree}
                 onClose={() => {
                   setShowAIChat(false);
                   setMobilePanel("editor");
@@ -676,8 +683,10 @@ function ProjectPage() {
         </div>
       </div>
 
+      {/* Mobile Bottom Navigation */}
       <div className="flex items-center justify-around border-t border-white/[0.06] bg-[#0f0f12] py-2 md:hidden">
         <button
+          type="button"
           onClick={() => setMobilePanel("explorer")}
           className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
             mobilePanel === "explorer" ? "text-white" : "text-zinc-500"
@@ -688,9 +697,8 @@ function ProjectPage() {
         </button>
 
         <button
-          onClick={() => {
-            setMobilePanel("editor");
-          }}
+          type="button"
+          onClick={() => setMobilePanel("editor")}
           className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
             mobilePanel === "editor" ? "text-white" : "text-zinc-500"
           }`}
@@ -700,6 +708,7 @@ function ProjectPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setMobilePanel("chat");
             setShowAIChat(true);
@@ -713,9 +722,8 @@ function ProjectPage() {
         </button>
 
         <button
-          onClick={() => {
-            setShowBottomPanel((v) => !v);
-          }}
+          type="button"
+          onClick={() => setShowBottomPanel((v) => !v)}
           className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${
             showBottomPanel ? "text-white" : "text-zinc-500"
           }`}
