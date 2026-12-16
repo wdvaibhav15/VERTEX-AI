@@ -309,7 +309,7 @@ const Dashboard = () => {
     } else {
       starredProjects();
     }
-  }, [activeSession]);
+  }, [activeSession, userData]);
 
   if (!user) {
     return (

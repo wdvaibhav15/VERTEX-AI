@@ -1,0 +1,36 @@
+# Dependencies (installed inside the container via npm install)
+node_modules
+**/node_modules
+
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+*.csv
+*.pem
+*.key
+
+# Git & Docker files
+.git
+.gitignore
+.dockerignore
+Dockerfile*
+docker-compose*.yml
+docker-compose*.yaml
+
+# Logs and build outputs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs
+*.log
+dist
+build
+coverage
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode
+.idea
