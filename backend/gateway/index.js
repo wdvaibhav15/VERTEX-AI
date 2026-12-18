@@ -4,6 +4,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import proxy from "express-http-proxy";
+import http from "http";
+import httpProxy from "http-proxy";
 
 import protect from "./middleware/isLogin.js";
 import { getCurrectUser } from "./controllers/userController.js";
@@ -13,8 +15,12 @@ dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 3000;
+const terminalServiceUrl =
+  process.env.TERMINAL_SERVICE_URL || "http://localhost:3005";
 
 app.use(express.json());
+
+const server = http.createServer(app);
 
 app.use(
   cors({
@@ -57,11 +63,7 @@ app.use(
 );
 
 // Terminal microservice
-app.use(
-  "/api/terminal",
-  protect,
-  proxyWithHeader(process.env.TERMINAL_SERVICE_URL || "http://localhost:3005")
-);
+app.use("/api/terminal", protect, proxy(terminalServiceUrl));
 
 // Gateway health check
 app.get("/", (req, res) => {
@@ -71,6 +73,41 @@ app.get("/", (req, res) => {
   });
 });
 
-app.listen(port, () => {
+const socketProxy = httpProxy.createProxyServer({
+  target: terminalServiceUrl,
+  ws: true,
+});
+
+socketProxy.on("error", (err, req, resOrSocket) => {
+  console.error("Socket proxy error:", err.message);
+
+  if (resOrSocket && typeof resOrSocket.writeHead === "function") {
+    if (!resOrSocket.headersSent) {
+      resOrSocket.writeHead(502, { "Content-Type": "application/json" });
+    }
+    resOrSocket.end(JSON.stringify({ message: "Terminal service unavailable" }));
+    return;
+  }
+
+  if (resOrSocket && !resOrSocket.destroyed) {
+    resOrSocket.end();
+  }
+});
+
+app.use("/socket.io", (req, res) => {
+  socketProxy.web(req, res, {
+    target: terminalServiceUrl,
+  });
+});
+
+server.on("upgrade", (req, socket, head) => {
+  if (req.url.startsWith("/socket.io")) {
+    socketProxy.ws(req, socket, head, {
+      target: terminalServiceUrl,
+    });
+  }
+});
+
+server.listen(port, "0.0.0.0", () => {
   console.log(`Gateway is running on port ${port}`);
 });
