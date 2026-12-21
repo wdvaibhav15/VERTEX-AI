@@ -74,7 +74,7 @@ app.get("/", (req, res) => {
 });
 
 const socketProxy = httpProxy.createProxyServer({
-  target: terminalServiceUrl,
+  target: terminalServiceUrl || "http://localhost:3005",
   ws: true,
 });
 
@@ -96,14 +96,14 @@ socketProxy.on("error", (err, req, resOrSocket) => {
 
 app.use("/socket.io", (req, res) => {
   socketProxy.web(req, res, {
-    target: terminalServiceUrl,
+    target: terminalServiceUrl || "http://localhost:3005",
   });
 });
 
 server.on("upgrade", (req, socket, head) => {
   if (req.url.startsWith("/socket.io")) {
     socketProxy.ws(req, socket, head, {
-      target: terminalServiceUrl,
+      target: terminalServiceUrl || "http://localhost:3005",
     });
   }
 });
