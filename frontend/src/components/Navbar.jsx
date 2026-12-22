@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { FiMoon } from "react-icons/fi";
 import { IoIosSunny } from "react-icons/io";
@@ -6,13 +5,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { IoChevronDown } from "react-icons/io5";
 import { IoMdLogOut } from "react-icons/io";
 import { logout } from "../apiCalls/Logout.js";
-import { setUserData } from "../redux/userSlice.js";
+// import { setUserData } from "../redux/userSlice.js";
+import { clearUserData } from "../redux/userSlice.js";
 
 function NavBar() {
   const [isDark, setIsDark] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const dispatch = useDispatch();
-  const userData = useSelector((state) => state.user?.userData?.user);
+  // const userData = useSelector((state) => state.user?.userData?.user);
+  const userData = useSelector((state) => state.user?.userData);
   const name = userData?.name || "Guest";
   const initials = name
     .trim()
@@ -23,9 +24,17 @@ function NavBar() {
     .slice(0, 2)
     .toUpperCase();
 
+  // const handleLogout = async () => {
+  //   await logout();
+  //   dispatch(setUserData(null));
+  // };
   const handleLogout = async () => {
-    await logout();
-    dispatch(setUserData(null));
+    try {
+      await logout();
+    } finally {
+      dispatch(clearUserData());
+      setMenuOpen(false);
+    }
   };
 
   useEffect(() => {

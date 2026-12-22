@@ -1,18 +1,38 @@
+// import { createSlice } from "@reduxjs/toolkit";
+
+// const userSlice = createSlice({
+//     name:"user",
+//     initialState:{
+//         userData:null
+//     },
+//     reducers:{
+//         setUserData:(state,action)=>{
+//             state.userData = action.payload
+//         }
+
+    
+//     }
+// })
+
+// export const {setUserData} = userSlice.actions;
+// export default userSlice.reducer
 import { createSlice } from "@reduxjs/toolkit";
 
 const userSlice = createSlice({
-    name:"user",
-    initialState:{
-        userData:null
+  name: "user",
+  initialState: {
+    userData: null,
+  },
+  reducers: {
+    setUserData: (state, action) => {
+      const payload = action.payload;
+      state.userData = payload?.user ?? payload ?? null;
     },
-    reducers:{
-        setUserData:(state,action)=>{
-            state.userData = action.payload
-        }
+    clearUserData: (state) => {
+      state.userData = null;
+    },
+  },
+});
 
-    
-    }
-})
-
-export const {setUserData} = userSlice.actions;
-export default userSlice.reducer
+export const { setUserData, clearUserData } = userSlice.actions;
+export default userSlice.reducer;
