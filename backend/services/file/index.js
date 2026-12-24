@@ -6,7 +6,7 @@ import fileRouter from "./routes/file.route.js";
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT || 3003;
+const port = process.env.PORT || 8003;
 
 app.use(express.json());
 
