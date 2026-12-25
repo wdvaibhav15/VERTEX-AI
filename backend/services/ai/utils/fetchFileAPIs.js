@@ -60,7 +60,7 @@ export const createFile = async ({
 // update file
 export const updateFile = async ({ name, content = "", userId, id }) => {
   try {
-    // Ensure method & path match your file service route on port 8003
+    // Ensure method & path match your file service route on port 3003
     const { data } = await axios.put(
       `${File_url}/update/${id}`,
       { name, content },

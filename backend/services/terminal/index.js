@@ -11,7 +11,7 @@ import fs from "fs/promises";
 import pty from "node-pty";
 
 dotenv.config();
-const port = process.env.PORT || 8005;
+const port = process.env.PORT || 3005;
 const app = express();
 
 app.use(express.json());
@@ -26,7 +26,7 @@ app.get("/", (req, res) => {
   });
 });
 
-const fileServiceUrl = process.env.FILE_SERVICE_URL || "http://localhost:8003";
+const fileServiceUrl = process.env.FILE_SERVICE_URL || "http://localhost:3003";
 
 const WORKSPACE_ROOT = path.join(os.tmpdir(), "vertex-ai");
 const SHELL = process.platform === "win32" ? "powershell.exe" : "bash";

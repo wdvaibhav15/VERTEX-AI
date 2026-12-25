@@ -8,7 +8,7 @@ import projectRouter from "./routes/project.route.js";
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT || 8002;
+const port = process.env.PORT || 3002;
 
 app.use(express.json());
 

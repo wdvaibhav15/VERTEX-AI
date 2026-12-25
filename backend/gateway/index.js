@@ -16,7 +16,7 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 8000;
 const terminalServiceUrl =
-  process.env.TERMINAL_SERVICE_URL || "http://localhost:8005";
+  process.env.TERMINAL_SERVICE_URL || "http://localhost:3005";
 
 app.use(express.json());
 
@@ -35,7 +35,7 @@ app.use(morgan("dev"));
 // Auth microservice
 app.use(
   "/api/auth",
-  proxy(process.env.AUTH_SERVICE_URL || "http://localhost:8001")
+  proxy(process.env.AUTH_SERVICE_URL || "http://localhost:3001")
 );
 
 // Current user
@@ -45,21 +45,21 @@ app.get("/api/me", protect, getCurrectUser);
 app.use(
   "/api/project",
   protect,
-  proxyWithHeader(process.env.PROJECT_SERVICE_URL || "http://localhost:8002")
+  proxyWithHeader(process.env.PROJECT_SERVICE_URL || "http://localhost:3002")
 );
 
 // File microservice
 app.use(
   "/api/file",
   protect,
-  proxyWithHeader(process.env.FILE_SERVICE_URL || "http://localhost:8003")
+  proxyWithHeader(process.env.FILE_SERVICE_URL || "http://localhost:3003")
 );
 
 // AI microservice
 app.use(
   "/api/ai",
   protect,
-  proxyWithHeader(process.env.AI_SERVICE_URL || "http://localhost:8004")
+  proxyWithHeader(process.env.AI_SERVICE_URL || "http://localhost:3004")
 );
 
 // Terminal microservice
@@ -74,7 +74,7 @@ app.get("/", (req, res) => {
 });
 
 const socketProxy = httpProxy.createProxyServer({
-  target: terminalServiceUrl || "http://localhost:8005",
+  target: terminalServiceUrl || "http://localhost:3005",
   ws: true,
 });
 
@@ -96,14 +96,14 @@ socketProxy.on("error", (err, req, resOrSocket) => {
 
 app.use("/socket.io", (req, res) => {
   socketProxy.web(req, res, {
-    target: terminalServiceUrl || "http://localhost:8005",
+    target: terminalServiceUrl || "http://localhost:3005",
   });
 });
 
 server.on("upgrade", (req, socket, head) => {
   if (req.url.startsWith("/socket.io")) {
     socketProxy.ws(req, socket, head, {
-      target: terminalServiceUrl || "http://localhost:8005",
+      target: terminalServiceUrl || "http://localhost:3005",
     });
   }
 });

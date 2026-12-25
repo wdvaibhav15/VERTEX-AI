@@ -7,7 +7,7 @@ import router from "./routes/ai.routes.js";
 
 
 const app = express();
-const port = process.env.PORT || 8004;
+const port = process.env.PORT || 3004;
 
 app.use(express.json());
 
