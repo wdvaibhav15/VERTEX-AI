@@ -12,7 +12,7 @@
 // });
 
 import axios from "axios";
-import { auth } from "./firebase";
+import { auth } from "../../firebase.js";
 
 const baseURL =
   import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
